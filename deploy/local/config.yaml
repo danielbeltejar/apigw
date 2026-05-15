@@ -1,0 +1,67 @@
+server_port: ":8080"
+health_port: ":8081"
+log_level: "info"
+proxy_timeout: "30s"
+
+cors:
+  enabled: true
+  allowed_origins:
+    - "*"
+  allowed_methods:
+    - "GET"
+    - "POST"
+    - "PUT"
+    - "DELETE"
+    - "OPTIONS"
+  allowed_headers:
+    - "*"
+  max_age: 86400
+
+rate_limit:
+  enabled: true
+  rps: 100
+  burst: 150
+  ttl: "1m"
+  per_route: false
+
+circuit_breaker:
+  enabled: true
+  failure_threshold: 5
+  success_threshold: 2
+  timeout: "30s"
+  half_open_max_reqs: 3
+
+retry:
+  enabled: true
+  max_retries: 3
+  base_delay: "100ms"
+  max_delay: "2s"
+
+auth:
+  enabled: false
+  secret: ""
+  algorithms:
+    - "HS256"
+
+telemetry:
+  enabled: false
+  otlp_endpoint: ""
+  service_name: "apigw"
+
+routes:
+  - pattern: "/api/healthz"
+    methods:
+      - "GET"
+    backend_dns: "http://mock-backend-a:8080"
+  - pattern: "/api/v1"
+    methods:
+      - "GET"
+      - "POST"
+    backend_dns: "http://mock-backend-b:8080"
+  - pattern: "/api/echo"
+    methods:
+      - "GET"
+      - "POST"
+      - "PUT"
+      - "DELETE"
+    backend_dns: "http://mock-backend-b:8080"

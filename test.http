@@ -1,8 +1,26 @@
 ###
-GET 127.0.0.1:8081/healthz
+# Health checks
+GET http://127.0.0.1:8081/healthz
 
 ###
-GET 127.0.0.1:8080/api/healthz
+GET http://127.0.0.1:8081/healthz/live
 
 ###
-GET 127.0.0.1:8080/api/v1/forecast/today
+GET http://127.0.0.1:8081/healthz/ready
+
+###
+# Metrics
+GET http://127.0.0.1:8081/metrics
+
+###
+# Proxy routes (local Podman stack)
+GET http://127.0.0.1:8080/api/healthz
+
+###
+GET http://127.0.0.1:8080/api/v1/some/path
+
+###
+POST http://127.0.0.1:8080/api/echo
+Content-Type: application/json
+
+{"message":"hello"}

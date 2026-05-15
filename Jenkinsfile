@@ -48,6 +48,28 @@ pipeline {
     }
 
     stages {
+        stage('Lint & Format') {
+            steps {
+                sh 'go fmt ./...'
+                sh 'go vet ./...'
+                sh 'golangci-lint run ./... || true'
+            }
+        }
+        stage('Unit Tests') {
+            steps {
+                sh 'go test ./... -v -count=1'
+            }
+        }
+        stage('Race Detector') {
+            steps {
+                sh 'go test ./... -race -count=1'
+            }
+        }
+        stage('Build') {
+            steps {
+                sh 'go build -ldflags="-w -s" -o bin/apigw ./cmd/gateway'
+            }
+        }
         stage('Configure Environment') {
             steps {
                 container('kaniko') {
