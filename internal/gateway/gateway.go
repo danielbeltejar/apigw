@@ -113,7 +113,7 @@ func (g *Gateway) proxy(w http.ResponseWriter, r *http.Request, route Route) {
 	ctx, span := g.tracer.Start(r.Context(), "proxy")
 	defer span.End()
 
-	trimmed := strings.TrimPrefix(r.URL.Path, route.Pattern)
+	trimmed := trimPublicAPIPath(r.URL.Path, route.Pattern)
 	if trimmed == "" {
 		trimmed = "/"
 	}
@@ -122,7 +122,8 @@ func (g *Gateway) proxy(w http.ResponseWriter, r *http.Request, route Route) {
 	}
 
 	backend := *route.BackendURL
-	backend.Path = trimmed
+	backend.Path = joinBackendPath(backend.Path, trimmed)
+	backend.RawPath = ""
 	if r.URL.RawQuery != "" {
 		backend.RawQuery = r.URL.RawQuery
 	}
@@ -168,6 +169,34 @@ func (g *Gateway) proxy(w http.ResponseWriter, r *http.Request, route Route) {
 	if _, err := io.Copy(w, resp.Body); err != nil {
 		g.logger.Error("copy response body", slog.String("error", err.Error()))
 	}
+}
+
+// trimPublicAPIPath preserves the path contract of the deployed gateway:
+// /api/<resource> is forwarded as /<resource>. Routes outside /api still use
+// their configured pattern as the public prefix.
+func trimPublicAPIPath(publicPath, routePattern string) string {
+	if strings.HasPrefix(publicPath, "/api") &&
+		(len(publicPath) == len("/api") || publicPath[len("/api")] == '/') {
+		return strings.TrimPrefix(publicPath, "/api")
+	}
+	return strings.TrimPrefix(publicPath, routePattern)
+}
+
+// joinBackendPath preserves a path prefix configured in backend_dns while
+// still replacing the public route prefix. This lets /api/behance/projects
+// reach a backend router mounted at /behance/projects.
+func joinBackendPath(basePath, requestPath string) string {
+	if basePath == "" || basePath == "/" {
+		return requestPath
+	}
+	trimmedBase := strings.TrimRight(basePath, "/")
+	if requestPath == trimmedBase || strings.HasPrefix(requestPath, trimmedBase+"/") {
+		return requestPath
+	}
+	if requestPath == "/" {
+		return trimmedBase + "/"
+	}
+	return trimmedBase + "/" + strings.TrimLeft(requestPath, "/")
 }
 
 // BuildHandler wraps the gateway with middlewares.

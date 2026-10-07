@@ -51,6 +51,28 @@ routes:
 	}
 }
 
+func TestLoadAcceptsLegacyMethodKey(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	data := `
+routes:
+  - pattern: "/api/behance"
+    method: [GET]
+    backend_dns: "http://back-service"
+`
+	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("load legacy config: %v", err)
+	}
+	if got := cfg.Routes[0].Methods; len(got) != 1 || got[0] != "GET" {
+		t.Fatalf("expected legacy method to normalize to GET, got %v", got)
+	}
+}
+
 func TestEnvOverrides(t *testing.T) {
 	os.Setenv("APIGW_SERVER_PORT", ":7777")
 	os.Setenv("APIGW_LOG_LEVEL", "debug")

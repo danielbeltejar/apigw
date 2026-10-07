@@ -67,6 +67,52 @@ func TestGatewayProxy(t *testing.T) {
 	}
 }
 
+func TestGatewayProxyPreservesBackendBasePath(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/behance/projects" {
+			t.Fatalf("expected backend path /behance/projects, got %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer backend.Close()
+
+	backendURL, _ := url.Parse(backend.URL + "/behance")
+	cfg := &config.Config{
+		ServerPort:     ":8080",
+		HealthPort:     ":8081",
+		ProxyTimeout:   30 * time.Second,
+		CORS:           config.CORS{Enabled: false},
+		Auth:           config.Auth{Enabled: false},
+		RateLimit:      config.RateLimit{Enabled: false},
+		CircuitBreaker: config.CircuitBreaker{Enabled: false},
+		Retry:          config.Retry{Enabled: false},
+	}
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	gateway := NewGateway(cfg, logger, noopTracer)
+	gateway.routes = []Route{{
+		Pattern:        "/api/behance",
+		BackendURL:     backendURL,
+		AllowedMethods: []string{"GET"},
+	}}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/behance/projects", nil)
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+}
+
+func TestTrimPublicAPIPathKeepsLegacyAPIContract(t *testing.T) {
+	if got := trimPublicAPIPath("/api/behance/projects", "/api/behance"); got != "/behance/projects" {
+		t.Fatalf("expected /behance/projects, got %s", got)
+	}
+	if got := trimPublicAPIPath("/public/projects", "/public"); got != "/projects" {
+		t.Fatalf("expected /projects, got %s", got)
+	}
+}
+
 func TestGatewayNotFound(t *testing.T) {
 	cfg := &config.Config{
 		ServerPort: ":8080",

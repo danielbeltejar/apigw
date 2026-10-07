@@ -13,8 +13,10 @@ import (
 
 // Route holds a single route definition.
 type Route struct {
-	Pattern    string   `yaml:"pattern"`
-	Methods    []string `yaml:"methods"`
+	Pattern string   `yaml:"pattern"`
+	Methods []string `yaml:"methods"`
+	// Method is the legacy key used by existing GitOps ConfigMaps.
+	Method     []string `yaml:"method"`
 	BackendDNS string   `yaml:"backend_dns"`
 }
 
@@ -217,6 +219,10 @@ func (c *Config) Validate() error {
 	for i, r := range c.Routes {
 		if r.Pattern == "" {
 			return fmt.Errorf("route[%d]: pattern is required", i)
+		}
+		if len(r.Methods) == 0 {
+			r.Methods = r.Method
+			c.Routes[i].Methods = r.Methods
 		}
 		if len(r.Methods) == 0 {
 			return fmt.Errorf("route[%d]: methods are required", i)
