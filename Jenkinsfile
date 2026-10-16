@@ -70,17 +70,6 @@ pipeline {
                 sh 'go build -ldflags="-w -s" -o bin/apigw ./cmd/gateway'
             }
         }
-        stage('Configure Environment') {
-            steps {
-                container('kaniko') {
-                    script {
-                        sh '''
-                        echo "192.168.1.105 ${REGISTRY_URL}" | tee -a /etc/hosts
-                        '''
-                    }
-                }
-            }
-        }
         stage('Build Docker Image') {
             steps {
                 container('kaniko') {
