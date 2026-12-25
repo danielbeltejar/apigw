@@ -58,3 +58,25 @@ func TestCORSBlockedOrigin(t *testing.T) {
 		t.Fatalf("expected no CORS header for blocked origin, got %s", h)
 	}
 }
+
+func TestCORSDisabledDoesNotAddHeadersOrShortCircuit(t *testing.T) {
+	cfg := config.CORS{
+		Enabled:        false,
+		AllowedOrigins: []string{"*"},
+		AllowedMethods: []string{"GET", "POST", "OPTIONS"},
+		AllowedHeaders: []string{"*"},
+	}
+	handler := CORS(cfg)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	req := httptest.NewRequest(http.MethodOptions, "/", nil)
+	req.Header.Set("Origin", "https://example.invalid")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("expected next handler status 202, got %d", rec.Code)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("expected no CORS header when disabled, got %q", got)
+	}
+}
