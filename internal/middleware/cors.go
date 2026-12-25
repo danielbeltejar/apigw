@@ -10,6 +10,9 @@ import (
 
 // CORS returns a middleware that handles Cross-Origin Resource Sharing.
 func CORS(cfg config.CORS) Middleware {
+	if !cfg.Enabled {
+		return func(next http.Handler) http.Handler { return next }
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")

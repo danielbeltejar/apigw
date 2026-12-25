@@ -239,8 +239,8 @@ func (c *Config) Validate() error {
 			r.Methods[j] = strings.ToUpper(r.Methods[j])
 		}
 	}
-	if c.Auth.Enabled && c.Auth.Secret == "" && c.Auth.JWKSURL == "" {
-		return fmt.Errorf("auth enabled but neither secret nor jwks_url provided")
+	if c.Auth.Enabled && c.Auth.Secret == "" {
+		return fmt.Errorf("auth enabled but secret is empty; JWKS authentication is not implemented")
 	}
 	return nil
 }
