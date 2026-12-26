@@ -19,7 +19,7 @@ func Auth(cfg config.Auth, publicPaths []string) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			for _, p := range publicPaths {
-				if strings.HasPrefix(r.URL.Path, p) {
+				if r.URL.Path == p || strings.HasPrefix(r.URL.Path, strings.TrimRight(p, "/")+"/") {
 					next.ServeHTTP(w, r)
 					return
 				}
